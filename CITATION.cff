@@ -1,0 +1,13 @@
+cff-version: 1.2.0
+message: "If you use this repository, please cite the accompanying manuscript."
+title: "Asymmetric Threshold Tuning in Model Comparison: Performance Gap Decomposition and Finite-Sample Evaluation"
+type: software
+authors:
+  - family-names: Zhou
+    given-names: Chenfei
+  - family-names: Zhang
+    given-names: Lili
+  - family-names: Wang
+    given-names: Tinghao
+repository-code: "https://github.com/wth1998/asymmetric-threshold-comparison"
+license: MIT
