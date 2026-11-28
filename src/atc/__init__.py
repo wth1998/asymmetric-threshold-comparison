@@ -1,1 +1,1 @@
-"""Utilities for asymmetric threshold comparison experiments."""
+"""Paired threshold-protocol comparisons for simulation and benchmark data."""

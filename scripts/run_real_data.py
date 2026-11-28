@@ -1,35 +1,126 @@
-#!/usr/bin/env python
-import argparse, pathlib, sys
+#!/usr/bin/env python3
+"""Run both paired 5x5-CV benchmarks and write the manuscript table statistics."""
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import sys
+from importlib.metadata import version
+
 import pandas as pd
+from joblib import Parallel, delayed
 
-ROOT = pathlib.Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
-from atc.realdata import load_dataset, evaluate_dataset
+from atc.realdata import (
+    DATASETS,
+    fold_metrics,
+    load_dataset,
+    outer_splits,
+    predict_fold,
+)
 
-p=argparse.ArgumentParser()
-p.add_argument("--data-dir", default="data")
-p.add_argument("--output", default="results/generated/real_data.csv")
-p.add_argument("--fold-output", default="results/generated/real_data_folds.csv")
-p.add_argument("--n-jobs", type=int, default=-1)
-a=p.parse_args()
-base=ROOT/a.data_dir
-specs=[
-    ("IBM", base/"WA_Fn-UseC_-HR-Employee-Attrition.csv"),
-    ("Indian", base/"hr_attrition_indian.csv"),
-]
-all_s=[]; all_f=[]
-for name,path in specs:
-    if not path.exists():
-        print(f"Skipping {name}: missing {path}")
-        continue
-    X,y,target=load_dataset(path)
-    folds,summary=evaluate_dataset(X,y,dataset_name=name,n_jobs=a.n_jobs)
-    summary["target_column"]=target
-    all_s.append(summary); all_f.append(folds)
-if not all_s:
-    raise SystemExit("No datasets found. See data/README.md")
-out=ROOT/a.output; out.parent.mkdir(parents=True,exist_ok=True)
-pd.concat(all_s,ignore_index=True).to_csv(out,index=False)
-pd.concat(all_f,ignore_index=True).to_csv(ROOT/a.fold_output,index=False)
-print(pd.concat(all_s,ignore_index=True).to_string(index=False))
-print(f"Wrote {out}")
+
+def fit_one(x, y, dataset, fold, train, test, seed, path):
+    from os import replace
+
+    predictions = predict_fold(x, y, dataset, fold, train, test, root_seed=seed)
+    tmp = path.with_suffix(".tmp.gz")
+    predictions.to_csv(tmp, index=False, compression="gzip")
+    replace(tmp, path)
+    print(f"{dataset} fold {fold + 1}/25", flush=True)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--data-dir", type=Path, default=ROOT / "data")
+    parser.add_argument(
+        "--output-dir", type=Path, default=ROOT / "results/generated/real"
+    )
+    parser.add_argument(
+        "--jobs",
+        type=int,
+        default=1,
+        help="concurrent outer folds; estimators use one thread",
+    )
+    parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument(
+        "--resume", action="store_true", help="reuse fold files with matching manifest"
+    )
+    args = parser.parse_args()
+    output = args.output_dir.resolve()
+    pred = output / "predictions"
+    pred.mkdir(parents=True, exist_ok=True)
+    paths = {d: args.data_dir / spec[0] for d, spec in DATASETS.items()}
+    files = [
+        ROOT / "src/atc" / f"{n}.py"
+        for n in (
+            "realdata",
+            "models",
+            "preprocessing",
+            "metrics",
+            "thresholds",
+            "config",
+        )
+    ]
+    versions = {
+        p: version(p)
+        for p in (
+            "numpy",
+            "scipy",
+            "pandas",
+            "scikit-learn",
+            "imbalanced-learn",
+            "xgboost",
+            "lightgbm",
+        )
+    }
+    manifest = {
+        "seed": args.seed,
+        "versions": versions,
+        "data_sha256": {
+            d: hashlib.sha256(p.read_bytes()).hexdigest() for d, p in paths.items()
+        },
+        "source_sha256": {
+            p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in files
+        },
+    }
+    stamp = output / "fit_manifest.json"
+    if args.resume and (stamp.exists() or any(pred.glob("*.csv.gz"))):
+        if not stamp.exists() or json.loads(stamp.read_text()) != manifest:
+            raise ValueError(
+                "Saved predictions differ in seed, data, software, or fit source. Use a fresh directory."
+            )
+    elif any(pred.glob("*.csv.gz")):
+        raise ValueError("Predictions exist. Use --resume or a fresh directory.")
+    stamp.write_text(json.dumps(manifest, indent=2) + "\n")
+    summary = []
+    for dataset, source in paths.items():
+        x, y = load_dataset(source, dataset)
+        splits = list(outer_splits(x, y, args.seed))
+        filenames = [pred / f"{dataset}_{i:02}.csv.gz" for i in range(len(splits))]
+        Parallel(n_jobs=args.jobs)(
+            delayed(fit_one)(x, y, dataset, i, tr, te, args.seed, filenames[i])
+            for i, (tr, te) in enumerate(splits)
+            if not filenames[i].exists()
+        )
+        for i, (_, te) in enumerate(splits):
+            frame = pd.read_csv(filenames[i], float_precision="round_trip")
+            if not (
+                (frame.dataset == dataset).all()
+                and (frame.fold == i).all()
+                and frame.row.tolist() == te.tolist()
+                and frame.y.tolist() == y[te].tolist()
+            ):
+                raise ValueError(f"Prediction rows do not match split {dataset} {i}")
+            summary.append(fold_metrics(frame))
+    from atc.stats import manuscript_tables
+
+    folds = pd.DataFrame(summary)
+    folds.to_csv(output / "fold_metrics.csv", index=False)
+    for name, table in manuscript_tables(folds).items():
+        table.to_csv(output / f"{name}.csv", index=False)
+
+
+if __name__ == "__main__":
+    main()

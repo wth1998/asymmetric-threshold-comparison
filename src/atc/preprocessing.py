@@ -36,14 +36,26 @@ def add_prespecified_interactions(df):
     if overtime and job_sat:
         ot = out[overtime]
         if ot.dtype == object or str(ot.dtype).startswith("category"):
-            ot = ot.astype(str).str.strip().str.lower().map({"yes": 1.0, "no": 0.0, "y": 1.0, "n": 0.0}).fillna(0.0)
+            ot = (
+                ot.astype(str)
+                .str.strip()
+                .str.lower()
+                .map({"yes": 1.0, "no": 0.0, "y": 1.0, "n": 0.0})
+                .fillna(0.0)
+            )
         else:
             ot = pd.to_numeric(ot, errors="coerce").fillna(0.0)
-        out["OverTime_x_JobSatisfaction"] = ot * pd.to_numeric(out[job_sat], errors="coerce").fillna(0.0)
+        out["OverTime_x_JobSatisfaction"] = ot * pd.to_numeric(
+            out[job_sat], errors="coerce"
+        ).fillna(0.0)
     if income and tenure:
-        out["Income_per_YearAtCompany"] = pd.to_numeric(out[income], errors="coerce") / (pd.to_numeric(out[tenure], errors="coerce") + 1.0)
+        out["Income_per_YearAtCompany"] = pd.to_numeric(
+            out[income], errors="coerce"
+        ) / (pd.to_numeric(out[tenure], errors="coerce") + 1.0)
     if promo and tenure:
-        out["PromotionGap_per_YearAtCompany"] = pd.to_numeric(out[promo], errors="coerce") / (pd.to_numeric(out[tenure], errors="coerce") + 1.0)
+        out["PromotionGap_per_YearAtCompany"] = pd.to_numeric(
+            out[promo], errors="coerce"
+        ) / (pd.to_numeric(out[tenure], errors="coerce") + 1.0)
     return out
 
 
@@ -59,8 +71,18 @@ class TabularPreprocessor:
         self.columns_in_ = list(X.columns)
         self.num_cols_ = [c for c in X.columns if pd.api.types.is_numeric_dtype(X[c])]
         self.cat_cols_ = [c for c in X.columns if c not in self.num_cols_]
-        self.num_medians_ = X[self.num_cols_].median(numeric_only=True) if self.num_cols_ else pd.Series(dtype=float)
-        xn = X[self.num_cols_].apply(pd.to_numeric, errors="coerce").fillna(self.num_medians_) if self.num_cols_ else pd.DataFrame(index=X.index)
+        self.num_medians_ = (
+            X[self.num_cols_].median(numeric_only=True)
+            if self.num_cols_
+            else pd.Series(dtype=float)
+        )
+        xn = (
+            X[self.num_cols_]
+            .apply(pd.to_numeric, errors="coerce")
+            .fillna(self.num_medians_)
+            if self.num_cols_
+            else pd.DataFrame(index=X.index)
+        )
         self.scaler_ = StandardScaler()
         zn = self.scaler_.fit_transform(xn) if self.num_cols_ else np.zeros((len(X), 0))
         self.kmeans_ = None
@@ -75,7 +97,9 @@ class TabularPreprocessor:
                 if np.unique(lab).size < 2:
                     continue
                 sample_size = min(len(X), 2000)
-                score = silhouette_score(zn, lab, sample_size=sample_size, random_state=self.random_state)
+                score = silhouette_score(
+                    zn, lab, sample_size=sample_size, random_state=self.random_state
+                )
                 cand = (score, -k, km)
                 if best is None or cand[:2] > best[:2]:
                     best = cand
@@ -96,7 +120,11 @@ class TabularPreprocessor:
                 X[c] = np.nan
         X = X[self.columns_in_]
         if self.num_cols_:
-            xn = X[self.num_cols_].apply(pd.to_numeric, errors="coerce").fillna(self.num_medians_)
+            xn = (
+                X[self.num_cols_]
+                .apply(pd.to_numeric, errors="coerce")
+                .fillna(self.num_medians_)
+            )
             zn = self.scaler_.transform(xn)
         else:
             zn = np.zeros((len(X), 0))

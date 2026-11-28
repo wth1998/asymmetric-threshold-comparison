@@ -1,3 +1,0 @@
-dataset,n,positives,ir,mean_tau_a,mean_tau_b,auc_gap,auc_gap_p,g_ref,g_sym,g_sym_ci_low,g_sym_ci_high,g_sym_p,g_asym,g_asym_ci_low,g_asym_ci_high,g_asym_p,i_f1,i_f1_ci_low,i_f1_ci_high,i_f1_p
-IBM,1470,237,5.2,0.176,0.174,0.017,0.053,0.010,0.037,-0.010,0.084,0.115,0.108,0.028,0.188,0.010,0.071,-0.007,0.149,0.073
-Indian,5000,1855,1.7,0.282,0.285,0.002,0.642,0.010,0.0047,-0.007,0.017,0.428,0.0094,-0.001,0.020,0.084,0.0047,-0.0038,0.0132,0.261

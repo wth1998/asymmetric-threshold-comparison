@@ -29,9 +29,9 @@ def threshold_objective_curve(y_true, prob, grid, objective="composite"):
     obj = objective.lower()
     if obj == "f1":
         return f1
-    if obj in {"gmean", "g-mean"}:
+    if obj == "gmean":
         return gmean
-    if obj in {"composite", "q"}:
+    if obj == "composite":
         return 0.55 * f1 + 0.45 * gmean
     raise ValueError(f"Unknown objective: {objective}")
 

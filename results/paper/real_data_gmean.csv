@@ -1,3 +1,0 @@
-dataset,g_sym,g_sym_ci_low,g_sym_ci_high,g_sym_p,g_asym,g_asym_ci_low,g_asym_ci_high,g_asym_p,i_gmean,i_gmean_ci_low,i_gmean_ci_high,i_gmean_p
-IBM,0.0143,-0.0235,0.0521,0.4415,0.1899,0.1217,0.2581,<0.001,0.1756,0.1126,0.2385,<0.001
-Indian,0.0028,-0.0065,0.0120,0.5430,0.0102,0.0021,0.0182,0.0156,0.0074,0.0002,0.0146,0.0446

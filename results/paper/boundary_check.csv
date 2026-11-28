@@ -1,3 +1,0 @@
-n,ir,delta_auc,boundary_hit_rate_tau_b_main,i_f1_main,i_f1_expanded,mean_change
-1500,20,0.00,0.116,0.1948,0.1928,-0.0020
-5000,20,0.00,0.098,0.1921,0.1914,-0.0008

@@ -1,7 +1,4 @@
 import numpy as np
-from sklearn.metrics import roc_auc_score
-
-EPS = 1e-15
 
 
 def confusion_counts(y_true, y_pred):
@@ -35,15 +32,6 @@ def metric_at_threshold(y_true, prob, threshold, metric="f1"):
     metric = metric.lower()
     if metric == "f1":
         return f1_from_counts(*counts)
-    if metric in {"gmean", "g-mean"}:
+    if metric == "gmean":
         return gmean_from_counts(*counts)
-    if metric in {"composite", "q"}:
-        return 0.55 * f1_from_counts(*counts) + 0.45 * gmean_from_counts(*counts)
     raise ValueError(f"Unknown metric: {metric}")
-
-
-def auc_safe(y_true, score):
-    y = np.asarray(y_true)
-    if np.unique(y).size < 2:
-        return np.nan
-    return float(roc_auc_score(y, score))
