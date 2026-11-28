@@ -157,13 +157,13 @@ def plot_benchmarks(source, output):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "--analysis", choices=("all", "simulation", "real"), default="all"
+        "--analysis", choices=("all", "simulation", "benchmarks"), default="all"
     )
     parser.add_argument(
         "--simulation-dir", type=Path, default=ROOT / "results/generated/simulation"
     )
     parser.add_argument(
-        "--real-dir", type=Path, default=ROOT / "results/generated/real"
+        "--benchmarks-dir", type=Path, default=ROOT / "results/generated/benchmarks"
     )
     parser.add_argument("--output-dir", type=Path, default=ROOT / "results/figures")
     args = parser.parse_args()
@@ -176,5 +176,5 @@ if __name__ == "__main__":
     )
     if args.analysis in ("all", "simulation"):
         plot_simulation(args.simulation_dir, args.output_dir)
-    if args.analysis in ("all", "real"):
-        plot_benchmarks(args.real_dir, args.output_dir)
+    if args.analysis in ("all", "benchmarks"):
+        plot_benchmarks(args.benchmarks_dir, args.output_dir)

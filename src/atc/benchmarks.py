@@ -119,7 +119,7 @@ def fold_metrics(predictions):
                 output[f"AP_BN_{k}_{name}{root+1}"] = (
                     values[root][name] if root < len(values) else np.nan
                 )
-        # Only identified folds enter the primary AP estimate. Alternatives remain auditable.
+        # A fold contributes an AP estimate when its binormal curve is unique.
         output[f"AP_BN_{k}"] = values[0]["ap"] if len(values) == 1 else np.nan
     for metric in ("f1", "gmean"):
         a0, a1, b0, b1 = (

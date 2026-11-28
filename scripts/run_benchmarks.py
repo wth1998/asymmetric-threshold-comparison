@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run both paired 5x5-CV benchmarks and write the manuscript table statistics."""
+"""Evaluate both HR benchmarks with five repetitions of paired five-fold cross-validation."""
 import argparse
 import hashlib
 import json
@@ -12,7 +12,7 @@ from joblib import Parallel, delayed
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
-from atc.realdata import (
+from atc.benchmarks import (
     DATASETS,
     fold_metrics,
     load_dataset,
@@ -35,7 +35,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data-dir", type=Path, default=ROOT / "data")
     parser.add_argument(
-        "--output-dir", type=Path, default=ROOT / "results/generated/real"
+        "--output-dir", type=Path, default=ROOT / "results/generated/benchmarks"
     )
     parser.add_argument(
         "--jobs",
@@ -55,7 +55,7 @@ def main():
     files = [
         ROOT / "src/atc" / f"{n}.py"
         for n in (
-            "realdata",
+            "benchmarks",
             "models",
             "preprocessing",
             "metrics",
